@@ -40,6 +40,7 @@ include("sys/beetle_emergence.jl")
 include("sys/beetle_mortality.jl")
 include("sys/beetle_movement.jl")
 include("sys/beetle_movement_by_field.jl")
+include("sys/beetle_movement_robinet.jl")
 include("sys/nematode_infection.jl")
 include("sys/colonization.jl")
 include("sys/tree_attraction.jl")
@@ -76,7 +77,7 @@ export Position, Damaged, Infected, Colonized
 export BeetlePosition, LifeExpectancy, WalkDirection
 export InitGrids, InitTrees, InitTreeStands, TreeStand
 export UpdateTime, DiseaseCourse, RandomRelease, DamageTrees, Colonization
-export BeetleEmergence, EmergenceTick, BeetleMortality, BeetleMovement, BeetleMovementByField
+export BeetleEmergence, EmergenceTick, BeetleMortality, BeetleMovement, BeetleMovementByField, BeetleMovementRobinet
 export NematodeInfection
 export TreeAttraction
 export TreePopulation, TreeDamage, TreeColonization
