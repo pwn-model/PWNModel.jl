@@ -1,11 +1,12 @@
 """
-    InitFromTiff(; path, band, compare, value)
+    InitFromTiff(; path, band, compare, value, damage_prevalence, beetle_prevalence)
 
-Initializes the world size, the geo-reference and the tree grid from a GeoTIFF
-file.
+Initializes the world size, the geo-reference, the tree grid and the trees from
+a band of a GeoTIFF file.
 
-Cells are selected if "<band value> <compare> <value>" is true, e.g.
-"canopy_cover gt 0.5". Cells without data are never selected.
+A tree is created in each cell where "<band value> <compare> <value>" is true,
+e.g. "canopy_cover gt 0.5". Cells without data remain empty. Damage and beetle
+colonization of trees are initialized like in `InitTrees`.
 
 # Arguments
 
@@ -15,24 +16,33 @@ Cells are selected if "<band value> <compare> <value>" is true, e.g.
   - `compare`: operator for comparing band values to `value`, one of `"eq"`,
     `"lt"`, `"le"`, `"gt"` and `"ge"`.
   - `value`: value to compare band values to.
+  - `damage_prevalence`: probability of a tree to be damaged.
+  - `beetle_prevalence`: probability of a damaged tree to be colonized.
 """
 struct InitFromTiff <: System
     path::String
     band::String
     compare::Comparison
     value::Float64
+    damage_prevalence::Float64
+    beetle_prevalence::Float64
 end
 
-function InitFromTiff(; path::AbstractString, band::AbstractString, compare::AbstractString, value::Real)
-    return InitFromTiff(path, band, Comparison(compare), value)
+function InitFromTiff(;
+    path::AbstractString,
+    band::AbstractString,
+    compare::AbstractString,
+    value::Real,
+    damage_prevalence::Real,
+    beetle_prevalence::Real,
+)
+    return InitFromTiff(path, band, Comparison(compare), value, damage_prevalence, beetle_prevalence)
 end
 
 function initialize!(s::InitFromTiff, w::World)
     ArchGDAL.read(s.path) do ds
         _init_resources!(s, w, ds)
-        # TODO: create trees in selected cells.
-        _read_band(s, ds)
-        _read_mask(s, ds)
+        _init_trees!(s, w, _read_band(s, ds), _read_mask(s, ds))
     end
     return nothing
 end
@@ -75,6 +85,56 @@ function _geotransform(s::InitFromTiff, ds::ArchGDAL.AbstractDataset)
         throw(ArgumentError("$(s.path): not geo-referenced"))
     end
     return gt
+end
+
+# _init_trees! creates trees in all selected cells. The values and mask must be as
+# returned by _read_band and _read_mask.
+function _init_trees!(s::InitFromTiff, w::World, values::Matrix, mask::Union{Matrix{UInt8},Nothing})
+    trees = get_resource(w, TreeGrid)
+    rng = get_resource(w, Rng)
+
+    # Not pre-allocated for all cells, as landscapes can be large but sparse.
+    cells = Position[]
+    damaged = Position[]
+    colonized = Position[]
+
+    for y in 1:trees.grid.height, x in 1:trees.grid.width
+        if !_is_selected(s, values, mask, x, y)
+            continue
+        end
+        r = rand(rng)
+        if r < s.damage_prevalence
+            if r < s.damage_prevalence * s.beetle_prevalence
+                push!(colonized, Position(x, y))
+            else
+                push!(damaged, Position(x, y))
+            end
+        else
+            push!(cells, Position(x, y))
+        end
+    end
+
+    new_entities!(w, length(cells), (Position,)) do (entities, positions)
+        for i in eachindex(entities)
+            positions[i] = cells[i]
+            trees.grid[cells[i].x, cells[i].y] = entities[i]
+        end
+    end
+
+    new_entities!(w, length(damaged), (Position, Damaged)) do (entities, positions, _)
+        for i in eachindex(entities)
+            positions[i] = damaged[i]
+            trees.grid[damaged[i].x, damaged[i].y] = entities[i]
+        end
+    end
+
+    new_entities!(w, length(colonized), (Position, Damaged, Colonized)) do (entities, positions, _, _)
+        for i in eachindex(entities)
+            positions[i] = colonized[i]
+            trees.grid[colonized[i].x, colonized[i].y] = entities[i]
+        end
+    end
+    return nothing
 end
 
 # _read_band reads the values of the selected band, as a matrix indexed
