@@ -1,5 +1,5 @@
 # Builds a standalone executable via PackageCompiler.jl's `create_app`,
-# bundling the PWNModel package (Ark, Random, YAML -- no plotting deps) into
+# bundling the PWNModel package (Ark, ArchGDAL, Random, YAML -- no plotting deps) into
 # an app directory with its own Julia runtime, so the result runs without a
 # separate Julia install.
 #
