@@ -38,7 +38,7 @@ function initialize!(o::TreeAttractionSourceMap, w::World)
 end
 
 function data(o::TreeAttractionSourceMap, w::World)::Matrix{Float64}
-    for x in 1:(o._grid.width), y in 1:(o._grid.height)
+    for y in 1:(o._grid.height), x in 1:(o._grid.width)
         source = o._grid[x, y]
         o._values[x, y] = source == NO_CELL ? NaN : _hash_to_unit(source)
     end

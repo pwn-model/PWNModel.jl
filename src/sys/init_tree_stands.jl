@@ -56,8 +56,8 @@ function initialize!(s::InitTreeStands, w::World)
     # Index of the stand each cell belongs to, 0 for none. Later stands overwrite earlier ones.
     stand_index = Grid(width, height, cs, 0)
     for (i, stand) in enumerate(s.stands)
-        for x in _stand_cell_range(stand.x_min, stand.x_max, cs, width),
-            y in _stand_cell_range(stand.y_min, stand.y_max, cs, height)
+        for y in _stand_cell_range(stand.y_min, stand.y_max, cs, height),
+            x in _stand_cell_range(stand.x_min, stand.x_max, cs, width)
 
             stand_index[x, y] = i
         end
@@ -67,7 +67,7 @@ function initialize!(s::InitTreeStands, w::World)
     damaged = Position[]
     colonized = Position[]
 
-    for x in 1:width, y in 1:height
+    for y in 1:height, x in 1:width
         i = stand_index[x, y]
         if i == 0
             continue

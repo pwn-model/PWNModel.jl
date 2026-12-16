@@ -116,7 +116,7 @@ function _propagate_quadrant!(
         for y in ys
             i = y + 1      # buffer index of row y
             j = y + sy + 1 # buffer index of the row a y-step leads to
-            seed = seed_values[y, x]
+            seed = seed_values[x, y]
 
             ax = _candidate(prev_x_values[i] * decay, prev_x_offsets[i], x_step)
             dx = _candidate(prev_x_values[j] * diagonal_decay, prev_x_offsets[j], diagonal_step)
@@ -128,7 +128,7 @@ function _propagate_quadrant!(
             cur_y_values[i], cur_y_offsets[i] = _propagated(seed, ay, dy)
             vy, oy = ky_axis ? ay : dy
 
-            out[y, x] = _set_octants(out[y, x], kx, ox, Float32(vx), ky, oy, Float32(vy))
+            out[x, y] = _set_octants(out[x, y], kx, ox, Float32(vx), ky, oy, Float32(vy))
         end
         prev_x_values, cur_x_values = cur_x_values, prev_x_values
         prev_x_offsets, cur_x_offsets = cur_x_offsets, prev_x_offsets
