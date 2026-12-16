@@ -1,5 +1,5 @@
 """
-    InitFromTiff(; path)
+    InitFromTiff(; path, band)
 
 Initializes the world size, the geo-reference and the tree grid from a GeoTIFF
 file.
@@ -8,16 +8,19 @@ file.
 
   - `path`: path to the GeoTIFF file. Requires a projected coordinate system
     with square cells of a whole-metre size.
+  - `band`: name (GDAL description) of the band to read.
 """
 struct InitFromTiff <: System
     path::String
+    band::String
 end
 
-InitFromTiff(; path::AbstractString) = InitFromTiff(path)
+InitFromTiff(; path::AbstractString, band::AbstractString) = InitFromTiff(path, band)
 
 function initialize!(s::InitFromTiff, w::World)
     ArchGDAL.read(s.path) do ds
         _init_resources!(s, w, ds)
+        _read_band(s, ds) # TODO: create trees from the values.
     end
     return nothing
 end
@@ -60,4 +63,23 @@ function _geotransform(s::InitFromTiff, ds::ArchGDAL.AbstractDataset)
         throw(ArgumentError("$(s.path): not geo-referenced"))
     end
     return gt
+end
+
+# _read_band reads the values of the selected band, as a matrix indexed
+# [column, row].
+#
+# Values are as in the file, incl. nodata values (e.g. NaN), and row 1 is the
+# northern edge.
+function _read_band(s::InitFromTiff, ds::ArchGDAL.AbstractDataset)
+    return ArchGDAL.read(ArchGDAL.getband(ds, _find_band(s, ds)))
+end
+
+# _find_band returns the (1-based) index of the selected band.
+function _find_band(s::InitFromTiff, ds::ArchGDAL.AbstractDataset)
+    names = [ArchGDAL.GDAL.gdalgetdescription(ArchGDAL.getband(ds, i)) for i in 1:ArchGDAL.nraster(ds)]
+    index = findfirst(==(s.band), names)
+    if isnothing(index)
+        throw(ArgumentError("$(s.path): no band \"$(s.band)\", available bands: $names"))
+    end
+    return index
 end
