@@ -1,5 +1,6 @@
 module PWNModel
 
+using ArchGDAL
 using Ark
 using Random
 using YAML
@@ -32,6 +33,7 @@ include("util/density_seeding.jl")
 include("sys/init_grids.jl")
 include("sys/init_trees.jl")
 include("sys/init_tree_stands.jl")
+include("sys/init_from_tiff.jl")
 include("sys/update_time.jl")
 include("sys/disease_course.jl")
 include("sys/random_release.jl")
@@ -74,7 +76,7 @@ export Grid, NO_CELL, cell_index, cell_coords, TreeGrid, WorldSize
 export HealthyTreeAttraction, DamagedTreeAttraction, FeedingInfectedBeetles
 export Position, Damaged, Infected, Colonized
 export BeetlePosition, LifeExpectancy, WalkDirection
-export InitGrids, InitTrees, InitTreeStands, TreeStand
+export InitGrids, InitTrees, InitTreeStands, TreeStand, InitFromTiff
 export UpdateTime, DiseaseCourse, RandomRelease, DamageTrees, Colonization
 export BeetleEmergence, EmergenceTick, BeetleMortality, BeetleMovement, BeetleMovementByField
 export NematodeInfection
