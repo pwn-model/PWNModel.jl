@@ -23,6 +23,9 @@ end
     # The index is the position in the grid's own storage.
     grid[4, 8] = 42
     @test grid._values[PWNModel.cell_index(grid, 4, 8)] == 42
+
+    # Row-major order, i.e. consecutive x are contiguous.
+    @test PWNModel.cell_index(grid, 4, 8) == 7 * 20 + 4
 end
 
 @testset "Grid checkbounds" begin

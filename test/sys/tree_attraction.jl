@@ -374,7 +374,7 @@ end
     function contribution(x, y, (cx, cy))
         dx, dy = abs(x - cx), abs(y - cy)
         dist = max(dx, dy) + (sqrt(2.0) - 1) * min(dx, dy)
-        return seeds[cy, cx] * decay^dist
+        return seeds[cx, cy] * decay^dist
     end
 
     not_tree, wrong_value, outranked = 0, 0, 0

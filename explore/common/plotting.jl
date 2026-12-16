@@ -44,7 +44,7 @@ end
 
 Values of `grid` as a matrix indexed `[x, y]`, as `heatmap!` expects them.
 """
-grid_matrix(grid::Grid) = permutedims(grid._values)
+grid_matrix(grid::Grid) = copy(grid._values)
 
 """
     tree_points(world; damaged) -> Vector{Point2f}
