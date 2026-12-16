@@ -175,7 +175,7 @@ end
 function calc_arrivals!(s::Colonization)
     w, h = s._density.width, s._density.height
 
-    for x in 1:w, y in 1:h
+    for y in 1:h, x in 1:w
         v = s._density[x, y]
         if v == 0
             continue
@@ -210,7 +210,7 @@ end
 function calc_probability!(s::Colonization)
     w, h = s._arrivals.width, s._arrivals.height
 
-    for x in 1:w, y in 1:h
+    for y in 1:h, x in 1:w
         m = s._susceptible[x, y]
         if m == 0
             continue

@@ -22,13 +22,13 @@ function initialize!(s::InitTrees, w::World)
     sizehint!(colonized, ceil(Int, num_cells * s.damage_prevalence * s.beetle_prevalence * 1.2))
 
     blocks = Grid(cld(trees.grid.width, cells_per_km2), cld(trees.grid.height, cells_per_km2), cells_size, false)
-    for x in 1:blocks.width, y in 1:blocks.height
+    for y in 1:blocks.height, x in 1:blocks.width
         if rand(rng) < s.km2_probability
             blocks[x, y] = true
         end
     end
 
-    for x in 1:trees.grid.width, y in 1:trees.grid.height
+    for y in 1:trees.grid.height, x in 1:trees.grid.width
         if !blocks[cld(x, cells_per_km2), cld(y, cells_per_km2)]
             continue
         end

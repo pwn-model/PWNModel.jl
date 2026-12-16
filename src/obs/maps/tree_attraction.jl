@@ -30,7 +30,7 @@ function initialize!(o::TreeAttractionMap, w::World)
 end
 
 function data(o::TreeAttractionMap, w::World)::Matrix{Float64}
-    for x in 1:(o._grid.width), y in 1:(o._grid.height)
+    for y in 1:(o._grid.height), x in 1:(o._grid.width)
         o._values[x, y] = log10(o._grid[x, y])
     end
 

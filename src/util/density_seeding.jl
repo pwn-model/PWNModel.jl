@@ -18,8 +18,9 @@ struct DensitySeeding
     max_count::Float64
 
     # sat is a reused (width+1)*(height+1) summed-area-table buffer for
-    # counting each source's local density. Left empty when density_weight
-    # is 0, since seed_density! never touches it then.
+    # counting each source's local density, laid out row by row like Grid.
+    # Left empty when density_weight is 0, since seed_density! never touches
+    # it then.
     sat::Vector{Float64}
 end
 
@@ -54,20 +55,20 @@ end
 # 1) into d.sat, so that local_count can answer a windowed count in O(1)
 # instead of O(radius^2) per source, and sets the seed of every source
 # from it. Both happen in the same pass over the grid: a source's
-# local_count only needs the table up to column x+radius_cells, so the
-# sources of each column are seeded as soon as that table column is
-# complete, lagging radius_cells columns behind, plus all remaining columns
-# once the last table column is done. Mirrors the sibling Go
-# implementation's seedDensity, whose lag is one more column only because
-# its grid columns are 0-based while the table's are shifted by one.
+# local_count only needs the table up to row y+radius_cells, so the
+# sources of each row are seeded as soon as that table row is complete,
+# lagging radius_cells rows behind, plus all remaining rows once the last
+# table row is done. Mirrors the sibling Go implementation's
+# SeedDensity, whose lag is one more row only because its grid rows are
+# 0-based while the table's are shifted by one.
 function seed_density!(d::DensitySeeding, presence::Grid{Bool}, seeds::Grid{Float64})
     if d.density_weight == 0
         return
     end
 
     w, h = presence.width, presence.height
-    stride = h + 1
-    idx(x, y) = x * stride + y + 1
+    stride = w + 1
+    idx(x, y) = y * stride + x + 1
 
     sat = d.sat
     for x in 0:w
@@ -78,19 +79,19 @@ function seed_density!(d::DensitySeeding, presence::Grid{Bool}, seeds::Grid{Floa
     end
 
     r = d.radius_cells
-    next = 1 # next grid column to seed
-    for x in 1:w
-        for y in 1:h
+    next = 1 # next grid row to seed
+    for y in 1:h
+        for x in 1:w
             v = presence[x, y] ? 1.0 : 0.0
-            sat[idx(x, y)] = v + sat[idx(x - 1, y)] + sat[idx(x, y - 1)] - sat[idx(x - 1, y - 1)]
+            sat[idx(x, y)] = v + sat[idx(x, y - 1)] + sat[idx(x - 1, y)] - sat[idx(x - 1, y - 1)]
         end
 
-        last = x == w ? w : x - r
+        last = y == h ? h : y - r
         while next <= last
-            for y in 1:h
-                if presence[next, y]
-                    occupancy = local_count(d, presence, next, y) / d.max_count
-                    seeds[next, y] = occupancy^d.density_weight
+            for x in 1:w
+                if presence[x, next]
+                    occupancy = local_count(d, presence, x, next) / d.max_count
+                    seeds[x, next] = occupancy^d.density_weight
                 end
             end
             next += 1
@@ -104,8 +105,8 @@ end
 # seed_density!.
 function local_count(d::DensitySeeding, presence::Grid{Bool}, x::Int, y::Int)
     w, h = presence.width, presence.height
-    stride = h + 1
-    idx(xx, yy) = xx * stride + yy + 1
+    stride = w + 1
+    idx(xx, yy) = yy * stride + xx + 1
 
     r = d.radius_cells
     x1, x2 = max(x - r, 1), min(x + r, w)

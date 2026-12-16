@@ -28,7 +28,7 @@ function attraction_bench_world()
     add_resource!(world, Rng(1))
 
     rng = Random.Xoshiro(1)
-    for x in 1:ATTRACTION_WORLD_CELLS, y in 1:ATTRACTION_WORLD_CELLS
+    for y in 1:ATTRACTION_WORLD_CELLS, x in 1:ATTRACTION_WORLD_CELLS
         rand(rng) < 0.9 || continue
         if rand(rng) < 0.03
             new_entity!(world, (Position(x, y), Damaged()))

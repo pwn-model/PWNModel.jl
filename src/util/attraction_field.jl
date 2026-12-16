@@ -23,10 +23,10 @@ function propagate_attraction!(grid::Grid{Float64}, source::Grid{UInt32}, half_d
     decay = exp(-grid.cell_size * log(2) / half_distance)
 
     # Offsets of the already-updated neighbours seen by a sweep moving in
-    # increasing (forward) resp. decreasing (backward) x/y, paired with
-    # their step decay factor.
-    forward = ((-1, -1), (-1, 0), (-1, 1), (0, -1))
-    backward = ((1, 1), (1, 0), (1, -1), (0, 1))
+    # increasing (forward) resp. decreasing (backward) x/y, row by row,
+    # paired with their step decay factor.
+    forward = ((-1, -1), (0, -1), (1, -1), (-1, 0))
+    backward = ((1, 1), (0, 1), (-1, 1), (1, 0))
     diagonal_decay = decay^sqrt(2.0)
     decays = (diagonal_decay, decay, diagonal_decay, decay)
 
@@ -52,10 +52,10 @@ function propagate_attraction!(grid::Grid{Float64}, source::Grid{UInt32}, half_d
         end
     end
 
-    for x in 1:w, y in 1:h
+    for y in 1:h, x in 1:w
         relax!(x, y, forward)
     end
-    for x in w:-1:1, y in h:-1:1
+    for y in h:-1:1, x in w:-1:1
         relax!(x, y, backward)
     end
 end
