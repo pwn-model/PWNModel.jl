@@ -30,6 +30,7 @@ include("res/time.jl")
 
 include("util/attraction_field.jl")
 include("util/density_seeding.jl")
+include("util/comparison.jl")
 
 include("sys/init_grids.jl")
 include("sys/init_trees.jl")

@@ -3,7 +3,7 @@ const TEST_TIFF = joinpath(@__DIR__, "..", "testdata", "test.tif")
 @testset "InitFromTiff" begin
     world = World()
 
-    s = InitFromTiff(; path=TEST_TIFF, band="pine")
+    s = InitFromTiff(; path=TEST_TIFF, band="pine", compare="eq", value=1)
     PWNModel.initialize!(s, world)
 
     ws = get_resource(world, WorldSize)
@@ -22,7 +22,7 @@ end
 
 @testset "InitFromTiff reads the selected band" begin
     read_band(band) = PWNModel.ArchGDAL.read(TEST_TIFF) do ds
-        PWNModel._read_band(InitFromTiff(; path=TEST_TIFF, band=band), ds)
+        PWNModel._read_band(InitFromTiff(; path=TEST_TIFF, band=band, compare="eq", value=1), ds)
     end
 
     pine = read_band("pine")
@@ -46,6 +46,53 @@ end
     )
 end
 
+@testset "InitFromTiff selects cells" begin
+    AG = PWNModel.ArchGDAL
+
+    # Matrix of selected cells, indexed like the model's grids.
+    function select(path, band, compare, value)
+        s = InitFromTiff(; path=path, band=band, compare=compare, value=value)
+        values, mask = AG.read(ds -> (PWNModel._read_band(s, ds), PWNModel._read_mask(s, ds)), path)
+        return [PWNModel._is_selected(s, values, mask, x, y) for x in axes(values, 1), y in axes(values, 2)]
+    end
+
+    pine = select(TEST_TIFF, "pine", "eq", 1)
+    @test count(pine) == 755
+    # Grid row 1 is the southern edge.
+    @test pine[1, 67]
+    @test !pine[41, 67]
+    @test !pine[1, 1]
+    @test pine[41, 1]
+
+    @test count(select(TEST_TIFF, "genus", "eq", 2)) == 755
+    # All cells with genus > 2, but not those with NaN.
+    @test count(select(TEST_TIFF, "genus", "gt", 2)) == 226
+
+    # With and without a numeric nodata value.
+    mktempdir() do dir
+        for (nodata, expected) in ((-9999, 2), (nothing, 3))
+            path = joinpath(dir, "nodata_$nodata.tif")
+            AG.create(path; driver=AG.getdriver("GTiff"), width=2, height=2, nbands=1, dtype=Float32) do ds
+                band = AG.getband(ds, 1)
+                AG.GDAL.gdalsetdescription(band, "pine")
+                isnothing(nodata) || AG.setnodatavalue!(band, nodata)
+                AG.write!(band, Float32[-9999 0; 1 2])
+            end
+            @test count(select(path, "pine", "lt", 2)) == expected
+        end
+    end
+end
+
+@testset "InitFromTiff from config" begin
+    config(params) = parse_config("systems: [{type: InitFromTiff, path: a.tif, band: pine, $params}]")
+
+    s = only(config("compare: ge, value: 1").systems)
+    @test s == InitFromTiff(; path="a.tif", band="pine", compare="ge", value=1.0)
+
+    @test_throws "unknown comparison \"foo\"" config("compare: foo, value: 1")
+    @test_throws "missing parameter \"compare\"" config("value: 1")
+end
+
 @testset "InitFromTiff rejects unsuitable files" begin
     AG = PWNModel.ArchGDAL
 
@@ -59,7 +106,7 @@ end
         end
         return path
     end
-    init(path) = PWNModel.initialize!(InitFromTiff(; path=path, band="pine"), World())
+    init(path) = PWNModel.initialize!(InitFromTiff(; path=path, band="pine", compare="eq", value=1), World())
 
     mktempdir() do dir
         @test init(write_tiff(joinpath(dir, "ok.tif"), 25830, 5, 5)) === nothing
