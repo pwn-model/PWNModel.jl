@@ -1,7 +1,8 @@
 """
     InitFromTiff(; path)
 
-Initializes the world size and the tree grid from a GeoTIFF file.
+Initializes the world size, the geo-reference and the tree grid from a GeoTIFF
+file.
 
 # Arguments
 
@@ -39,6 +40,11 @@ function _init_resources!(s::InitFromTiff, w::World, ds::ArchGDAL.AbstractDatase
 
     width, height = Int(ArchGDAL.width(ds)), Int(ArchGDAL.height(ds))
     add_resource!(w, WorldSize(; width=width * cell_size, height=height * cell_size, cell_size=cell_size))
+
+    # The TIFF's origin is its upper-left corner, with a negative cell height.
+    xll, yll = min(gt[1], gt[1] + width * gt[2]), min(gt[4], gt[4] + height * gt[6])
+    add_resource!(w, GeoReference(xll, yll, cell_size))
+
     add_resource!(w, TreeGrid(width, height, cell_size))
     return nothing
 end

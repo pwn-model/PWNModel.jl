@@ -24,6 +24,7 @@ include("comps/beetle.jl")
 include("res/grid.jl")
 include("res/grids.jl")
 include("res/world_size.jl")
+include("res/geo_reference.jl")
 include("res/rng.jl")
 include("res/time.jl")
 
@@ -73,6 +74,7 @@ export RowObserver, header, row, CSV
 export Rng, Tick, Time
 export Termination, FixedTermination, SchedulerControl, next_tps
 export Grid, NO_CELL, cell_index, cell_coords, TreeGrid, WorldSize
+export GeoReference, to_cell, to_map
 export HealthyTreeAttraction, DamagedTreeAttraction, FeedingInfectedBeetles
 export Position, Damaged, Infected, Colonized
 export BeetlePosition, LifeExpectancy, WalkDirection

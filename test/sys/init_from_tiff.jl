@@ -16,6 +16,8 @@ const TEST_TIFF = joinpath(@__DIR__, "..", "testdata", "test.tif")
     @test trees.width == ws.width
     @test trees.height == ws.height
     @test trees.cell_size == ws.cell_size
+
+    @test get_resource(world, GeoReference) == GeoReference(743100, 4460285, 5)
 end
 
 @testset "InitFromTiff rejects unsuitable files" begin

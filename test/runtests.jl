@@ -5,6 +5,7 @@ using PWNModel
 
 include("comps/tree.jl")
 include("res/grid.jl")
+include("res/geo_reference.jl")
 include("res/rng.jl")
 include("util/shuffle.jl")
 include("ecs/res/tick.jl")
