@@ -1,10 +1,10 @@
 const TEST_TIFF = joinpath(@__DIR__, "..", "testdata", "test.tif")
 
+const PINE = BandCriterion(; band="pine", compare="eq", value=1)
+
 # InitFromTiff with default values for parameters that are not relevant for a test.
-function tiff_system(;
-    path=TEST_TIFF, band="pine", compare="eq", value=1, damage_prevalence=0.0, beetle_prevalence=0.0,
-)
-    return InitFromTiff(; path, band, compare, value, damage_prevalence, beetle_prevalence)
+function tiff_system(; path=TEST_TIFF, any_of=[PINE], damage_prevalence=0.0, beetle_prevalence=0.0)
+    return InitFromTiff(; path, any_of, damage_prevalence, beetle_prevalence)
 end
 
 function tiff_world()
@@ -31,6 +31,10 @@ end
     @test trees.cell_size == ws.cell_size
 
     @test get_resource(world, GeoReference) == GeoReference(743100, 4460285, 5)
+end
+
+@testset "InitFromTiff without criteria" begin
+    @test_throws "need at least one criterion in any_of" PWNModel.initialize!(tiff_system(; any_of=[]), tiff_world())
 end
 
 @testset "InitFromTiff creates trees" begin
@@ -69,7 +73,7 @@ end
 
 @testset "InitFromTiff reads the selected band" begin
     read_band(band) = PWNModel.ArchGDAL.read(TEST_TIFF) do ds
-        PWNModel._read_band(tiff_system(; band=band), ds)
+        PWNModel._read_band(PWNModel._find_band(tiff_system(), ds, band))
     end
 
     pine = read_band("pine")
@@ -96,14 +100,15 @@ end
 @testset "InitFromTiff selects cells" begin
     AG = PWNModel.ArchGDAL
 
+    criterion(band, compare, value) = BandCriterion(; band, compare, value)
+
     # Matrix of selected cells, indexed like the model's grids.
-    function select(path, band, compare, value)
-        s = tiff_system(; path=path, band=band, compare=compare, value=value)
-        values, mask = AG.read(ds -> (PWNModel._read_band(s, ds), PWNModel._read_mask(s, ds)), path)
-        return [PWNModel._is_selected(s, values, mask, x, y) for x in axes(values, 1), y in axes(values, 2)]
+    function select(path, any_of...)
+        s = tiff_system(; path=path, any_of=collect(any_of))
+        return AG.read(ds -> PWNModel._select_cells(s, ds), path)
     end
 
-    pine = select(TEST_TIFF, "pine", "eq", 1)
+    pine = select(TEST_TIFF, PINE)
     @test count(pine) == 755
     # Grid row 1 is the southern edge.
     @test pine[1, 67]
@@ -111,9 +116,18 @@ end
     @test !pine[1, 1]
     @test pine[41, 1]
 
-    @test count(select(TEST_TIFF, "genus", "eq", 2)) == 755
+    genus_pine = criterion("genus", "eq", 2)
+    genus_other = criterion("genus", "gt", 2)
+    @test count(select(TEST_TIFF, genus_pine)) == 755
     # All cells with genus > 2, but not those with NaN.
-    @test count(select(TEST_TIFF, "genus", "gt", 2)) == 226
+    @test count(select(TEST_TIFF, genus_other)) == 226
+
+    # Multiple criteria: disjoint, in both orders, and overlapping.
+    @test count(select(TEST_TIFF, PINE, genus_other)) == 755 + 226
+    @test count(select(TEST_TIFF, genus_other, PINE)) == 755 + 226
+    @test count(select(TEST_TIFF, PINE, genus_pine)) == 755
+    # Genus is NaN in non-forest cells, which must not exclude them.
+    @test count(select(TEST_TIFF, genus_pine, criterion("forest", "eq", 0))) == 6206
 
     # With and without a numeric nodata value.
     mktempdir() do dir
@@ -125,21 +139,28 @@ end
                 isnothing(nodata) || AG.setnodatavalue!(band, nodata)
                 AG.write!(band, Float32[-9999 0; 1 2])
             end
-            @test count(select(path, "pine", "lt", 2)) == expected
+            @test count(select(path, criterion("pine", "lt", 2))) == expected
         end
     end
 end
 
 @testset "InitFromTiff from config" begin
-    config(params) = parse_config(
-        "systems: [{type: InitFromTiff, path: a.tif, band: pine, damage_prevalence: 0.1, beetle_prevalence: 0, $params}]",
+    config(any_of) = parse_config(
+        "systems: [{type: InitFromTiff, path: a.tif, any_of: $any_of, damage_prevalence: 0.1, beetle_prevalence: 0}]",
     )
 
-    s = only(config("compare: ge, value: 1").systems)
-    @test s == tiff_system(; path="a.tif", compare="ge", damage_prevalence=0.1)
+    s = only(config("[{band: pine, compare: ge, value: 1}, {band: loss_after, compare: eq, value: 1}]").systems)
+    @test s.path == "a.tif"
+    @test s.any_of == [
+        BandCriterion(; band="pine", compare="ge", value=1),
+        BandCriterion(; band="loss_after", compare="eq", value=1),
+    ]
+    @test s.damage_prevalence == 0.1
+    @test s.beetle_prevalence == 0
 
-    @test_throws "unknown comparison \"foo\"" config("compare: foo, value: 1")
-    @test_throws "missing parameter \"compare\"" config("value: 1")
+    @test_throws "unknown comparison \"foo\"" config("[{band: pine, compare: foo, value: 1}]")
+    @test_throws "missing parameter \"compare\"" config("[{band: pine, value: 1}]")
+    @test_throws "unknown parameter(s) \"foo\"" config("[{band: pine, compare: eq, value: 1, foo: 1}]")
 end
 
 @testset "InitFromTiff rejects unsuitable files" begin

@@ -79,7 +79,7 @@ export GeoReference, to_cell, to_map
 export HealthyTreeAttraction, DamagedTreeAttraction, FeedingInfectedBeetles
 export Position, Damaged, Infected, Colonized
 export BeetlePosition, LifeExpectancy, WalkDirection
-export InitGrids, InitTrees, InitTreeStands, TreeStand, InitFromTiff
+export InitGrids, InitTrees, InitTreeStands, TreeStand, InitFromTiff, BandCriterion
 export UpdateTime, DiseaseCourse, RandomRelease, DamageTrees, Colonization
 export BeetleEmergence, EmergenceTick, BeetleMortality, BeetleMovement, BeetleMovementByField
 export NematodeInfection
